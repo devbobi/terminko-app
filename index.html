@@ -5,328 +5,240 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Terminko — prosti termini vozniških izpitov</title>
 <meta name="description" content="Prosti termini za vozniške izpite (teorija in vožnja) po vsej Sloveniji, na enem mestu.">
-<meta name="theme-color" content="#1466C2">
+<meta name="theme-color" content="#1466C2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0B3F7D" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preload" href="overpass-latin.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Terminko">
 <style>
+  /* Overpass izhaja iz pisave cestnih tabel (SIL OFL). Gostuje lokalno, da deluje tudi offline. */
+  @font-face{font-family:Overpass; src:url(overpass-latin-ext.woff2) format("woff2"); font-weight:100 900; font-display:swap;
+    unicode-range:U+0100-02AF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20CF,U+2C60-2C7F,U+A720-A7FF}
+  @font-face{font-family:Overpass; src:url(overpass-latin.woff2) format("woff2"); font-weight:100 900; font-display:swap;
+    unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215}
+
   :root{
-    --blue:#1466C2; --blue-600:#1257a8; --blue-dark:#0A3A73; --blue-050:#EAF2FC;
-    --green:#2E9E5B; --green-050:#E6F4EC;
-    --bg:#F4F7FB; --card:#FFFFFF; --txt:#141A21; --mut:#66727F;
-    --line:#E6ECF3; --line-2:#EEF3F8; --shadow:0 1px 3px rgba(20,40,70,.06),0 6px 18px rgba(20,40,70,.05);
-    --seg:#EDF1F6;
+    color-scheme:light dark;
+    --sign:#1466C2; --link:#1257A8; --green:#1E7A45;
+    --bg:#FFFFFF; --field:#F0F2F4; --txt:#14181D; --mut:#59636E; --line:#DDE1E6;
   }
   @media (prefers-color-scheme: dark){
     :root{
-      --blue:#4E9BEC; --blue-600:#6BAEF2; --blue-dark:#9CC5F2; --blue-050:#16273C;
-      --green:#4FBE7E; --green-050:#152A1E;
-      --bg:#0D1117; --card:#161C24; --txt:#E6EAF0; --mut:#93A0AF;
-      --line:#252D37; --line-2:#1E252E; --shadow:0 1px 3px rgba(0,0,0,.3),0 6px 18px rgba(0,0,0,.25);
-      --seg:#1E252E;
+      --sign:#0B3F7D; --link:#7DB6F5; --green:#6CCB93;
+      --bg:#101317; --field:#1D2228; --txt:#ECEFF2; --mut:#A0A9B3; --line:#2A3037;
     }
   }
-  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  *{box-sizing:border-box; min-width:0; -webkit-tap-highlight-color:transparent}
   html,body{overscroll-behavior-y:none}
-  body{margin:0; font:15px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,Segoe UI,Roboto,sans-serif;
-       background:var(--bg); color:var(--txt); padding-bottom:calc(env(safe-area-inset-bottom) + 30px);
-       -webkit-font-smoothing:antialiased}
+  body{margin:0; font:16px/1.45 Overpass,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+       background:var(--bg); color:var(--txt); -webkit-font-smoothing:antialiased}
+  button,select{font:inherit; color:inherit}
+  button{cursor:pointer}
+  [hidden]{display:none!important}
+  :focus-visible{outline:3px solid var(--link); outline-offset:2px}
+  .wrap{max-width:1120px; margin:0 auto;
+        padding-left:max(16px,env(safe-area-inset-left)); padding-right:max(16px,env(safe-area-inset-right))}
 
-  /* ---------- Header ---------- */
-  header{position:sticky; top:0; z-index:30;
-         background:linear-gradient(135deg,#1466C2,#0E4E9B);
-         color:#fff; padding:calc(env(safe-area-inset-top) + 14px) 18px 14px;
-         display:flex; align-items:center; gap:11px; box-shadow:0 2px 12px rgba(10,50,100,.18)}
-  header .logo{width:36px; height:36px; border-radius:9px; box-shadow:0 2px 6px rgba(0,0,0,.2)}
-  header .ttl{flex:1; min-width:0}
-  header h1{margin:0; font-size:19px; font-weight:800; letter-spacing:-.02em}
-  header .sub{font-size:11.5px; opacity:.85; margin-top:1px}
-  .installBtn{background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.35);
-              color:#fff; border-radius:22px; padding:8px 14px; font-size:13px; font-weight:700;
-              cursor:pointer; white-space:nowrap; display:flex; align-items:center; gap:5px}
-  .installBtn:active{transform:scale(.96)}
-  .heartBtn{background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.35);
-            width:36px; height:36px; border-radius:50%; font-size:15px; cursor:pointer;
-            display:grid; place-items:center; padding:0; flex-shrink:0}
-  .heartBtn:active{transform:scale(.9)}
+  /* ---------- Glava s tablo ---------- */
+  header{background:var(--sign); color:#fff; padding:calc(env(safe-area-inset-top) + 10px) 0 20px}
+  header :focus-visible{outline-color:#fff}
+  .top{display:flex; align-items:center; gap:10px; min-height:44px}
+  .top svg{flex:none}
+  .top h1{margin:0; flex:1; font-size:21px; font-weight:800; line-height:1; padding-top:3px}
+  .top button{min-height:44px; padding:3px 0 0 12px; border:0; background:none; color:#fff; font-weight:700;
+              text-decoration:underline; text-underline-offset:4px; text-decoration-thickness:1px}
 
-  /* Support card (dno seznama) */
-  .supCard{margin:26px 14px 6px; padding:18px 18px 20px; text-align:center;
-           background:linear-gradient(160deg,var(--blue-050),var(--card));
-           border:1px solid var(--line); border-radius:18px; box-shadow:var(--shadow)}
-  .supCard .em{font-size:30px}
-  .supCard h4{margin:6px 0 4px; font-size:16px; letter-spacing:-.01em}
-  .supCard p{margin:0 0 13px; font-size:13px; color:var(--mut); line-height:1.5}
-  .supBtn{display:inline-flex; align-items:center; gap:8px; background:var(--blue); color:#fff;
-          text-decoration:none; font-family:inherit; font-weight:800; font-size:14.5px; padding:11px 22px;
-          border:none; cursor:pointer; border-radius:12px; box-shadow:0 4px 14px rgba(20,102,194,.3)}
-  .supBtn:active{transform:scale(.97)}
+  .sign{margin-top:10px; border:3px solid #fff; border-radius:14px; padding:15px 18px 12px;
+        display:flex; flex-direction:column; justify-content:center; min-height:142px}
+  #sgWhen:empty{display:none}
+  .sign p{margin:0; font-size:16px; font-weight:600}
+  .sign .place{font-size:clamp(32px,9vw,52px); font-weight:800; line-height:1.05; letter-spacing:-.01em;
+               margin:4px 0 5px; text-wrap:balance; overflow-wrap:break-word}
+  .sign .place.msg{font-size:clamp(24px,6vw,34px)}
 
-  /* ---------- Filter card ---------- */
-  .fwrap{padding:14px 14px 4px}
-  .fcard{background:var(--card); border:1px solid var(--line); border-radius:18px;
-         box-shadow:var(--shadow); padding:15px 15px 17px}
-  .fhead{display:flex; align-items:center; gap:8px; margin-bottom:13px}
-  .fhead .ic{width:26px; height:26px; border-radius:8px; background:var(--blue-050); color:var(--blue);
-             display:grid; place-items:center; font-size:15px}
-  .fhead h2{margin:0; font-size:15px; font-weight:800; flex:1; letter-spacing:-.01em}
-  .fhead .reset{background:none; border:none; color:var(--blue); font-size:13px; font-weight:700;
-                cursor:pointer; padding:4px 2px}
-  .field{margin-top:13px}
-  .field:first-of-type{margin-top:0}
-  .lab{font-size:11px; font-weight:800; letter-spacing:.05em; text-transform:uppercase;
-       color:var(--mut); margin:0 0 7px 2px}
-  select{width:100%; font:inherit; font-weight:600; background:var(--card); color:var(--txt);
-         border:1.5px solid var(--line); border-radius:12px; padding:12px 38px 12px 13px; appearance:none;
-         background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%2366727F' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M5 8l5 5 5-5'/%3E%3C/svg%3E");
-         background-repeat:no-repeat; background-position:right 12px center}
-  select:disabled{opacity:.5}
-  .two{display:flex; gap:10px}
-  .two>div{flex:1; min-width:0}
+  /* ---------- Postavitev ---------- */
+  main{padding-top:18px; padding-bottom:12px}
+  @media (min-width:860px){
+    header{padding-bottom:32px}
+    .sign{padding:24px 32px 20px; margin-top:14px}
+    .sign{flex-direction:row; align-items:flex-end; justify-content:space-between; gap:32px}
+    .sign:has(.msg){align-items:center; justify-content:flex-start}
+    .sign p{font-size:19px}
+    .sign #sgWhen{font-size:26px; font-weight:700; margin-bottom:6px; text-align:right}
+    main{display:grid; grid-template-columns:290px minmax(0,1fr); gap:48px; padding-top:32px; align-items:start}
+    .filters{position:sticky; top:24px}
+  }
 
-  /* Segmented control */
-  .seg{display:flex; background:var(--seg); border-radius:12px; padding:3px; gap:3px; overflow-x:auto}
-  .seg::-webkit-scrollbar{display:none}
-  .seg label{flex:1; min-width:max-content; text-align:center; font-size:13.5px; font-weight:700;
-             color:var(--mut); padding:9px 12px; border-radius:9px; cursor:pointer; white-space:nowrap;
-             transition:.12s}
-  .seg input{position:absolute; opacity:0; pointer-events:none}
-  .seg input:checked + label{background:var(--card); color:var(--blue); box-shadow:0 1px 4px rgba(20,40,70,.12)}
+  /* ---------- Filtri ---------- */
+  .filters{display:grid; grid-template-columns:1fr 1fr; gap:12px 10px}
+  .filters fieldset{grid-column:1/-1; border:0; margin:0; padding:3px; display:flex; background:var(--field); border-radius:10px}
+  .filters legend{position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%)}
+  .filters fieldset label{flex:1; display:grid; place-items:center; min-height:42px; padding-top:3px;
+        border-radius:8px; font-weight:700; color:var(--mut); cursor:pointer}
+  .filters input{position:absolute; opacity:0; pointer-events:none}
+  .filters input:checked + label{background:var(--sign); color:#fff}
+  .filters input:focus-visible + label{outline:3px solid var(--link); outline-offset:2px}
+  .f>label{display:block; font-size:14px; font-weight:600; color:var(--mut); margin-bottom:3px}
+  select{width:100%; height:46px; font-size:16px; font-weight:700; background-color:var(--field); border:0; border-radius:10px;
+         padding:3px 32px 0 12px; appearance:none; text-overflow:ellipsis;
+         background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%237B8692' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 8l5 5 5-5'/%3E%3C/svg%3E");
+         background-repeat:no-repeat; background-position:right 8px center}
+  select option{background:var(--bg); color:var(--txt)}
+  @media (min-width:860px){ .filters .f{grid-column:1/-1} }
 
-  /* ---------- Results bar ---------- */
-  .rbar{position:sticky; top:calc(env(safe-area-inset-top) + 64px); z-index:20;
-        margin:12px 14px 2px; background:var(--card); border:1px solid var(--line);
-        border-radius:13px; padding:11px 15px; box-shadow:var(--shadow);
-        display:flex; align-items:center; gap:10px; font-size:13.5px}
-  .rbar .cnt{font-weight:800; font-size:15px}
-  .rbar .cnt b{color:var(--blue)}
-  .rbar .fresh{color:var(--mut); font-size:12px; margin-left:auto; text-align:right}
-  .dot{width:7px; height:7px; border-radius:50%; background:var(--green); flex-shrink:0;
-       box-shadow:0 0 0 3px var(--green-050)}
+  /* ---------- Rezultati ---------- */
+  .rbar{display:flex; align-items:baseline; flex-wrap:wrap; gap:0 12px; margin-top:22px; min-height:28px}
+  .rbar h2{margin:0; font-size:21px; font-weight:800}
+  .rbar span{color:var(--mut); font-size:14px}
+  .rbar button,.quiet{border:0; background:none; padding:3px 0 0; min-height:44px; color:var(--link); font-weight:600}
+  .rbar button{margin-left:auto; min-height:32px}
+  @media (min-width:860px){ .rbar{margin-top:0} }
 
-  /* ---------- Day + slots ---------- */
-  .day{margin:20px 18px 8px; font-weight:800; font-size:14px; color:var(--txt);
-       display:flex; align-items:baseline; gap:8px; letter-spacing:-.01em}
-  .day .cap{text-transform:capitalize}
-  .day small{color:var(--mut); font-weight:600; font-size:12px}
-  .slot{background:var(--card); border:1px solid var(--line); border-radius:15px;
-        margin:8px 14px; padding:13px 15px; display:flex; gap:13px; align-items:center;
-        box-shadow:var(--shadow)}
-  .slot .time{font-size:19px; font-weight:800; font-variant-numeric:tabular-nums; letter-spacing:-.02em;
-              min-width:56px; color:var(--txt)}
-  .slot .bar{width:3px; align-self:stretch; border-radius:3px; background:var(--blue); opacity:.5}
-  .slot.teo .bar{background:var(--green)}
-  .slot .info{flex:1; min-width:0}
-  .slot .city{font-weight:800; font-size:15px; letter-spacing:-.01em}
-  .slot .sub{font-size:12.5px; color:var(--mut); margin-top:2px; overflow:hidden;
-             text-overflow:ellipsis; white-space:nowrap}
-  .pill{font-size:11px; font-weight:800; padding:5px 10px; border-radius:9px; flex-shrink:0}
-  .pill.voz{background:var(--blue-050); color:var(--blue)}
-  .pill.teo{background:var(--green-050); color:var(--green)}
+  .day{position:sticky; top:0; z-index:2; margin:0; padding:15px 0 7px; background:var(--bg);
+       border-bottom:2px solid var(--txt); font-size:17px; font-weight:800}
+  .day small{font-size:15px; font-weight:500; color:var(--mut); margin-left:6px}
+  .slots{list-style:none; margin:0 0 12px; padding:0}
+  .slots li{display:grid; grid-template-columns:62px minmax(0,1fr) auto; gap:0 10px; align-items:baseline;
+            padding:11px 0 9px; border-bottom:1px solid var(--line)}
+  .slots time{font-size:20px; font-weight:800; font-variant-numeric:tabular-nums}
+  .slots b{display:block; font-size:17px; font-weight:700; line-height:1.3}
+  .slots div span{display:block; font-size:14px; color:var(--mut)}
+  .slots i{margin:0 6px 0 3px; font-style:normal}
+  .kind{font-size:14px; font-weight:700; color:var(--link)}
+  .kind.teo{color:var(--green)}
+  .more{width:100%; min-height:48px; padding-top:3px; margin:6px 0 10px; border:2px solid var(--link); border-radius:10px;
+        background:none; color:var(--link); font-weight:700}
 
-  /* ---------- States ---------- */
-  .state{margin:20px 16px; padding:26px 22px; background:var(--card); border:1px solid var(--line);
-         border-radius:18px; text-align:center; box-shadow:var(--shadow)}
-  .state .big{font-size:34px; margin-bottom:8px}
-  .state h3{margin:0 0 5px; font-size:16px}
-  .state p{margin:0; color:var(--mut); font-size:13.5px; line-height:1.55}
-  .spin{display:inline-block; width:17px; height:17px; border:2.5px solid var(--blue);
-        border-top-color:transparent; border-radius:50%; animation:sp .75s linear infinite;
-        vertical-align:-3px; margin-right:8px}
-  @keyframes sp{to{transform:rotate(360deg)}}
-  .prog{height:5px; background:var(--seg); border-radius:3px; overflow:hidden; margin:14px auto 0; max-width:220px}
-  .prog>i{display:block; height:100%; background:var(--blue); transition:width .3s}
+  .state{padding:26px 0 34px; max-width:46ch}
+  .state h3{margin:0 0 4px; font-size:19px}
+  .state p{margin:0 0 14px; color:var(--mut)}
+  .btn{display:inline-flex; align-items:center; justify-content:center; min-height:48px; padding:3px 20px 0; border:0; border-radius:10px;
+       background:var(--sign); color:#fff; font-weight:700; text-decoration:none}
 
-  /* Flik donate card */
-  .flikCard{background:linear-gradient(135deg,#1466C2,#0E4E9B); border-radius:16px;
-            padding:18px 16px; text-align:center; color:#fff; box-shadow:0 6px 20px rgba(20,102,194,.3)}
-  .flikLbl{font-size:12px; font-weight:700; opacity:.85; letter-spacing:.04em; text-transform:uppercase}
-  .flikNum{font-size:30px; font-weight:800; letter-spacing:.02em; margin:5px 0 13px;
-           font-variant-numeric:tabular-nums}
-  .copyBtn{background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.4); color:#fff;
-           font:inherit; font-weight:700; font-size:14px; padding:11px 18px; border-radius:11px;
-           cursor:pointer; width:100%}
-  .copyBtn:active{transform:scale(.97)}
-  .copyBtn.done{background:#fff; color:var(--blue); border-color:#fff}
+  footer{border-top:1px solid var(--line); margin-top:20px; font-size:14px; color:var(--mut)}
+  footer .wrap{padding-top:16px; padding-bottom:calc(env(safe-area-inset-bottom) + 20px);
+               display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 32px}
+  footer p{margin:0; max-width:62ch}
+  footer a{color:inherit}
+  footer .quiet{color:var(--mut); font-size:14px; font-weight:500; text-decoration:underline; text-underline-offset:3px}
 
-  /* ---------- Install sheet ---------- */
-  .sheetBack{position:fixed; inset:0; background:rgba(10,20,35,.55); z-index:50; opacity:0;
-             pointer-events:none; transition:.25s; backdrop-filter:blur(3px)}
-  .sheetBack.open{opacity:1; pointer-events:auto}
-  .sheet{position:fixed; left:0; right:0; bottom:0; z-index:51; background:var(--card);
-         border-radius:22px 22px 0 0; padding:8px 20px calc(env(safe-area-inset-bottom) + 26px);
-         transform:translateY(105%); transition:transform .28s cubic-bezier(.22,1,.36,1);
-         max-height:88vh; overflow-y:auto; box-shadow:0 -8px 40px rgba(0,0,0,.25)}
-  .sheet.open{transform:translateY(0)}
-  .grab{width:38px; height:5px; border-radius:3px; background:var(--line); margin:8px auto 16px}
-  .sheetX{position:absolute; top:14px; right:16px; width:32px; height:32px; border-radius:50%;
-          border:1px solid var(--line); background:var(--bg); color:var(--mut); font:inherit;
-          font-size:17px; line-height:1; cursor:pointer; display:grid; place-items:center; padding:0}
-  .sheetX:active{transform:scale(.92)}
-  .sheet h2{margin:0 0 4px; font-size:20px; letter-spacing:-.02em}
-  .sheet>p.lead{margin:0 0 6px; color:var(--mut); font-size:14px}
-  .plat{border:1px solid var(--line); border-radius:15px; padding:14px 15px; margin-top:13px; background:var(--bg)}
-  .plat h3{margin:0 0 9px; font-size:15.5px; display:flex; align-items:center; gap:8px}
-  .plat ol{padding-left:19px; margin:0; font-size:13.5px; color:var(--mut); line-height:1.7}
-  .plat b{color:var(--txt)}
-  .dlBtn{display:flex; align-items:center; justify-content:center; gap:8px;
-         background:var(--blue); color:#fff; text-decoration:none; font-weight:800; font-size:15px;
-         padding:14px; border-radius:13px; margin-bottom:11px; box-shadow:0 4px 14px rgba(20,102,194,.3)}
-  .dlBtn:active{transform:scale(.98)}
-  .foot{margin-top:16px; font-size:11.5px; color:var(--mut); line-height:1.5; text-align:center}
+  /* ---------- Okni ---------- */
+  dialog{width:min(460px,100%); max-width:none; max-height:88dvh; margin:auto auto 0; padding:20px 20px calc(env(safe-area-inset-bottom) + 22px);
+         border:0; border-radius:18px 18px 0 0; background:var(--bg); color:var(--txt); overflow-y:auto}
+  dialog::backdrop{background:rgba(8,14,22,.6)}
+  @media (min-width:600px){ dialog{margin:auto; border-radius:18px; padding:26px} }
+  .dh{display:flex; align-items:center; justify-content:space-between; gap:12px}
+  .dh h2{margin:0; font-size:23px; line-height:1.15}
+  .dh button{flex:none; width:44px; height:44px; margin-right:-10px; border:0; background:none; display:grid; place-items:center; color:var(--mut)}
+  dialog h3{margin:20px 0 4px; font-size:17px}
+  dialog ol{margin:0; padding-left:20px; color:var(--mut)}
+  dialog ol b{color:var(--txt)}
+  dialog p{margin:6px 0 0; color:var(--mut)}
+  dialog .btn{width:100%; margin-top:14px}
+  dialog small{display:block; margin-top:6px; font-size:14px; color:var(--mut)}
+  .flik{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:12px}
+  .flik b{font-size:20px; font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
 
 <header>
-  <img class="logo" src="icon-192.png" alt="">
-  <div class="ttl">
-    <h1>Terminko</h1>
-    <div class="sub">Prosti termini vozniških izpitov</div>
+  <div class="wrap">
+    <div class="top">
+      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path fill="#fff" d="M8 2h3v3h8V2h3v3h2a3 3 0 0 1 3 3v17a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3h2z"/><path d="M9 17l4.5 4.5L21.500 12.500" fill="none" stroke="#1E8A4C" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <h1>Terminko</h1>
+      <button id="installBtn">Namesti aplikacijo</button>
+    </div>
+    <div class="sign" aria-live="polite">
+      <div>
+        <p id="sgTop">Prosti termini vozniških izpitov</p>
+        <div class="place msg" id="sgPlace">Iščem prvi prost termin</div>
+      </div>
+      <p id="sgWhen"></p>
+    </div>
   </div>
-  <button class="heartBtn" id="heartBtn" title="Podpri">❤️</button>
-  <button class="installBtn" id="installBtn">📲 Namesti</button>
 </header>
 
-<!-- FILTRI -->
-<div class="fwrap">
-  <div class="fcard">
-    <div class="fhead">
-      <div class="ic">🔎</div>
-      <h2>Filtri</h2>
-      <button class="reset" id="reset">Ponastavi</button>
+<main class="wrap">
+  <form class="filters" id="filters" onsubmit="return false">
+    <fieldset id="segVrsta">
+      <legend>Vrsta izpita</legend>
+      <input type="radio" name="vrsta" id="v_" value="" checked><label for="v_">Vse</label>
+      <input type="radio" name="vrsta" id="v_Voznja" value="Voznja"><label for="v_Voznja">Vožnja</label>
+      <input type="radio" name="vrsta" id="v_Teorija" value="Teorija"><label for="v_Teorija">Teorija</label>
+    </fieldset>
+    <div class="f"><label for="fCat">Kategorija</label>
+      <select id="fCat">
+        <option value="">Vse</option>
+        <option selected>B</option>
+        <option>A</option><option>A1</option><option>A2</option><option>AM</option>
+        <option>B1</option><option>BE</option><option>C</option><option>C1</option>
+        <option>C1E</option><option>CE</option><option>D</option><option>D1</option>
+        <option>D1E</option><option>DE</option><option>F</option><option>G</option>
+      </select></div>
+    <div class="f"><label for="fDni">Obdobje</label>
+      <select id="fDni">
+        <option value="7">7 dni</option><option value="14">14 dni</option>
+        <option value="30" selected>30 dni</option><option value="60">60 dni</option>
+        <option value="90">90 dni</option><option value="">Vsi datumi</option>
+      </select></div>
+    <div class="f"><label for="fObm">Območje</label><select id="fObm"></select></div>
+    <div class="f"><label for="fKraj">Kraj</label><select id="fKraj"></select></div>
+  </form>
+
+  <section>
+    <div class="rbar" id="rbar" hidden>
+      <h2 id="cnt"></h2>
+      <span id="fresh"></span>
+      <button id="reset" hidden>Ponastavi filtre</button>
     </div>
+    <div id="out"></div>
+  </section>
+</main>
 
-    <div class="field">
-      <div class="lab">Vrsta izpita</div>
-      <div class="seg" id="segVrsta">
-        <input type="radio" name="vrsta" id="v_" value="" checked><label for="v_">Obe</label>
-        <input type="radio" name="vrsta" id="v_Voznja" value="Voznja"><label for="v_Voznja">🚗 Vožnja</label>
-        <input type="radio" name="vrsta" id="v_Teorija" value="Teorija"><label for="v_Teorija">📘 Teorija</label>
-      </div>
-    </div>
-
-    <div class="field two">
-      <div>
-        <div class="lab">Kategorija</div>
-        <select id="fCat">
-          <option value="">Vse</option>
-          <option selected>B</option>
-          <option>A</option><option>A1</option><option>A2</option><option>AM</option>
-          <option>B1</option><option>BE</option><option>C</option><option>C1</option>
-          <option>C1E</option><option>CE</option><option>D</option><option>D1</option>
-          <option>D1E</option><option>DE</option><option>F</option><option>G</option>
-        </select>
-      </div>
-      <div>
-        <div class="lab">Območje</div>
-        <select id="fObm"></select>
-      </div>
-    </div>
-
-    <div class="field">
-      <div class="lab">Kraj</div>
-      <select id="fKraj"></select>
-    </div>
-
-    <div class="field">
-      <div class="lab">Obdobje</div>
-      <div class="seg" id="segDni">
-        <input type="radio" name="dni" id="d_7" value="7"><label for="d_7">7 dni</label>
-        <input type="radio" name="dni" id="d_14" value="14"><label for="d_14">14 dni</label>
-        <input type="radio" name="dni" id="d_30" value="30" checked><label for="d_30">30 dni</label>
-        <input type="radio" name="dni" id="d_60" value="60"><label for="d_60">60 dni</label>
-        <input type="radio" name="dni" id="d_90" value="90"><label for="d_90">90 dni</label>
-        <input type="radio" name="dni" id="d_" value=""><label for="d_">Vsi datumi</label>
-      </div>
-    </div>
+<footer>
+  <div class="wrap">
+    <p>Neuradna aplikacija, ki ni povezana z e-Upravo, Ministrstvom za infrastrukturo ali Republiko Slovenijo.
+       Vir podatkov: <a href="https://e-uprava.gov.si" target="_blank" rel="noopener">e-uprava.gov.si</a></p>
+    <button class="quiet" id="donBtn">Podpri projekt</button>
   </div>
-</div>
+</footer>
 
-<!-- RESULTS BAR -->
-<div class="rbar" id="rbar" hidden>
-  <span class="dot"></span>
-  <span class="cnt"><span id="cntPre">Najdenih</span> <b id="cnt">0</b> <span id="cntPost">terminov</span></span>
-  <span class="fresh" id="fresh"></span>
-</div>
+<dialog id="installDlg" aria-labelledby="insT">
+  <div class="dh"><h2 id="insT">Namesti Terminko</h2>
+    <button data-close aria-label="Zapri"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg></button></div>
+  <p>Brezplačno in brez registracije.</p>
 
-<div id="out"></div>
+  <h3>Android</h3>
+  <ol>
+    <li>Prenesi datoteko s spodnjim gumbom.</li>
+    <li>Odpri jo in po potrebi dovoli <b>namestitev iz tega vira</b>.</li>
+    <li>Namesti. Deluje tudi z obvestili v ozadju.</li>
+  </ol>
+  <a class="btn" id="apkBtn" href="terminko.apk" download>Prenesi za Android</a>
+  <small>APK, različica 1.1, 11,7 MB, Android 7 ali novejši</small>
 
-<!-- INSTALL SHEET -->
-<div class="sheetBack" id="sheetBack"></div>
-<div class="sheet" id="sheet">
-  <div class="grab"></div>
-  <button class="sheetX" data-close aria-label="Zapri">✕</button>
-  <h2>Namesti Terminko</h2>
-  <p class="lead">Brezplačno, brez registracije. Izberi svojo napravo:</p>
+  <h3>iPhone in iPad</h3>
+  <ol>
+    <li>Odpri to stran v brskalniku <b>Safari</b>.</li>
+    <li>Tapni <b>Deli</b> (kvadratek s puščico navzgor).</li>
+    <li>Izberi <b>Dodaj na začetni zaslon</b> in potrdi z <b>Dodaj</b>.</li>
+  </ol>
 
-  <a class="dlBtn" id="apkBtn" href="terminko.apk" download>⬇️ Prenesi za Android (APK)</a>
-  <p style="margin:-4px 0 12px; text-align:center; font-size:12px; color:var(--mut)">
-    različica 1.1 · 11,7 MB · Android 7 ali novejši</p>
+  <h3>Računalnik</h3>
+  <p>Shrani stran med zaznamke. Deluje v vsakem brskalniku.</p>
+</dialog>
 
-  <div class="plat">
-    <h3>🍎 iPhone / iPad</h3>
-    <ol>
-      <li>Odpri to stran v brskalniku <b>Safari</b>.</li>
-      <li>Tapni gumb <b>Deli</b> (kvadratek s puščico ↑ na dnu).</li>
-      <li>Podrsaj in izberi <b>»Dodaj na začetni zaslon«</b>.</li>
-      <li>Tapni <b>Dodaj</b> — Terminko se pojavi kot aplikacija. ✅</li>
-    </ol>
-  </div>
-
-  <div class="plat">
-    <h3>🤖 Android</h3>
-    <ol>
-      <li>Tapni <b>modri gumb zgoraj</b> in prenesi datoteko.</li>
-      <li>Odpri jo; če vpraša, dovoli <b>namestitev iz tega vira</b>.</li>
-      <li>Namesti — deluje tudi z obvestili v ozadju. ✅</li>
-    </ol>
-  </div>
-
-  <div class="plat">
-    <h3>💻 Računalnik</h3>
-    <ol><li>Shrani ta naslov med zaznamke — deluje v vsakem brskalniku.</li></ol>
-  </div>
-
-  <p class="foot">Terminko je neuradna aplikacija in ni povezana z e-Upravo,<br>
-  Ministrstvom za infrastrukturo ali Republiko Slovenijo.<br>Vir podatkov: e-uprava.gov.si</p>
-</div>
-
-<!-- DONATE SHEET -->
-<div class="sheetBack" id="donBack"></div>
-<div class="sheet" id="donSheet">
-  <div class="grab"></div>
-  <button class="sheetX" data-close aria-label="Zapri">✕</button>
-  <h2>Podpri Terminko ❤️</h2>
-  <p class="lead">Terminko je in bo vedno <b>brezplačen</b>, brez oglasov.</p>
-  <p style="font-size:14px; color:var(--mut); line-height:1.6; margin:2px 0 16px">
-    Če ti je aplikacija prihranila čas in živce pri iskanju termina, me lahko
-    počastiš s poljubnim prispevkom prek <b>Flika</b> — hitro, brez provizij. Hvala! 🙏
-  </p>
-
-  <div class="flikCard">
-    <div class="flikLbl">Flik na številko</div>
-    <div class="flikNum" id="flikNum">031 234 478</div>
-    <button class="copyBtn" id="copyBtn">📋 Kopiraj številko</button>
-  </div>
-
-  <div class="plat" style="margin-top:14px">
-    <h3>Kako flikniti?</h3>
-    <ol>
-      <li>Odpri svojo <b>bančno aplikacijo</b> (ali Flik).</li>
-      <li>Izberi <b>Flik → Pošlji denar</b>.</li>
-      <li>Vpiši številko <b>031 234 478</b>.</li>
-      <li>Vpiši poljuben znesek in pošlji. ✅</li>
-    </ol>
-  </div>
-
-  <p class="foot">Prispevek je popolnoma prostovoljen. Deluje v slovenskih<br>
-  bančnih aplikacijah, ki podpirajo Flik. Hvala za podporo! ❤️</p>
-</div>
+<dialog id="donDlg" aria-labelledby="donT">
+  <div class="dh"><h2 id="donT">Podpri projekt</h2>
+    <button data-close aria-label="Zapri"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg></button></div>
+  <div class="flik"><span>Flik <b id="flikNum"></b></span><button class="quiet" id="copyBtn">Kopiraj</button></div>
+</dialog>
 
 <script>
 // Javni ORDS endpoint na Oracle Autonomous Database (ne zaspi, veljaven HTTPS).
@@ -389,19 +301,23 @@ obmSel.onchange = () => { fillKraj(); scheduleLoad(); };
 $("#fKraj").onchange = scheduleLoad;
 $("#fCat").onchange = scheduleLoad;
 $("#segVrsta").onchange = scheduleLoad;
-$("#segDni").onchange = scheduleLoad;
+$("#fDni").onchange = scheduleLoad;
 
-$("#reset").onclick = () => {
-  $("#v_").checked = true;
-  $("#d_30").checked = true;
-  $("#fCat").value = "B";
-  obmSel.value = "";
+function resetFilters(){
+  $("#filters").reset();
   fillKraj();
   load();
-};
+}
+$("#reset").onclick = resetFilters;
+
+// "Ponastavi" pokazemo sele, ko je kaj za ponastaviti
+function filtersChanged(){
+  return !!(activeVrsta() || $("#fCat").value !== "B" || $("#fDni").value !== "30" ||
+            obmSel.value || $("#fKraj").value);
+}
 
 function activeVrsta(){ return document.querySelector('input[name=vrsta]:checked').value; }
-function activeDni(){ return document.querySelector('input[name=dni]:checked').value; }
+function activeDni(){ return $("#fDni").value; }
 
 // Datum v obliki YYYY-MM-DD po LOKALNEM casu. toISOString() vrne UTC, zato bi
 // v Sloveniji (UTC+1/+2) med polnocjo in 2h zjutraj filter obdobja zamaknilo
@@ -471,15 +387,19 @@ function applyFilters(){
 
 async function load(){
   if(allSlots){ applyFilters(); return; }   // filtriranje brez klica na omrezje
-  $("#out").innerHTML = '<div class="state"><span class="spin"></span>Nalagam termine…</div>';
+  sign("Prosti termini vozniških izpitov", "Iščem prvi prost termin");
+  $("#out").innerHTML = "";
   try{
     await fetchAll();
     applyFilters();
   }catch(e){
     $("#rbar").hidden = true;
+    sign("Prosti termini vozniških izpitov", "Termini niso dosegljivi");
     $("#out").innerHTML =
-      '<div class="state"><div class="big">😕</div><h3>Termini niso dosegljivi</h3>' +
-      '<p>Preveri internetno povezavo<br>in poskusi znova čez trenutek.</p></div>';
+      '<div class="state"><h3>Podatkov ni bilo mogoče naložiti</h3>' +
+      '<p>Preveri internetno povezavo in poskusi znova.</p>' +
+      '<button class="btn" id="retry">Poskusi znova</button></div>';
+    $("#retry").onclick = load;
   }
 }
 
@@ -491,86 +411,129 @@ setInterval(()=>{ if(!document.hidden) refresh(); }, 120000);
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) refresh(); });
 
 // Slovenscina ima ednino, dvojino in mnozino: 1 termin, 2 termina, 3 termini,
-// 5 terminov - "Najdenih 1 terminov" je narobe.
+// 5 terminov - "1 prostih terminov" je narobe.
 function sklonTerminov(n){
   switch(n % 100){
-    case 1:  return ["Najden", "termin"];
-    case 2:  return ["Najdena", "termina"];
+    case 1:  return "prost termin";
+    case 2:  return "prosta termina";
     case 3:
-    case 4:  return ["Najdeni", "termini"];
-    default: return ["Najdenih", "terminov"];
+    case 4:  return "prosti termini";
+    default: return "prostih terminov";
   }
 }
 
+// Tabla v glavi: prvi prost termin za izbrane filtre
+function sign(top, place, when){
+  $("#sgTop").textContent = top;
+  $("#sgPlace").textContent = place;
+  $("#sgPlace").classList.toggle("msg", !when);
+  $("#sgWhen").textContent = when || "";
+}
+
+// Vir pise "NOVA GORICA" ali "KOČEVJE ŠD GAJ": izpisemo "Nova Gorica" in "Kočevje",
+// morebitni dodatek (ŠD GAJ) pa gre v drugo vrstico.
+const CITIES = REGIONS.flatMap(r => r.cities).map(([n]) => n);
+function splitCity(mesto){
+  const m = String(mesto ?? "").trim(), up = m.toUpperCase();
+  const c = CITIES.find(n => up === n.toUpperCase() || up.startsWith(n.toUpperCase() + " "));
+  return c ? [c, m.slice(c.length).trim()] : [m, ""];
+}
+
+// "Domžale, Ljubljanska cesta 71" pod naslovom "Domžale" ne rabi ponoviti kraja
+function shortAddr(naslov, city){
+  const a = String(naslov ?? "").trim();
+  return a.toUpperCase().startsWith(city.toUpperCase()) && /^[\s,]/.test(a.slice(city.length))
+    ? a.slice(city.length).replace(/^[\s,]+/, "") : a;
+}
+
+// Teorija velja za vseh 17 kategorij; dolg seznam bi zasedel dve vrstici
+const catText = k => String(k ?? "").split(",").length >= 17 ? "vse kategorije" : String(k ?? "");
+
+function whenText(s){
+  const f = fmtDate(s.datum_iso);
+  const t0 = new Date(); t0.setHours(0,0,0,0);
+  const days = Math.round((new Date(s.datum_iso + "T00:00:00") - t0) / 864e5);
+  const rel = days === 0 ? "danes" : days === 1 ? "jutri" : f.small;
+  return rel + ", " + f.big + " ob " + s.ura;
+}
+
+function renderSign(slots){
+  const key = s => s.datum_iso + " " + String(s.ura ?? "").padStart(5, "0");
+  const n = new Date();
+  const now = localIso(n) + " " + String(n.getHours()).padStart(2,"0") + ":" + String(n.getMinutes()).padStart(2,"0");
+  let first = null;
+  for(const s of slots) if(key(s) > now && (!first || key(s) < key(first))) first = s;
+  if(first) sign("Prvi prost termin: " + (first.vrsta === "Teorija" ? "teorija" : "vožnja"),
+                 splitCity(first.mesto)[0], whenText(first));
+  else sign("Prosti termini vozniških izpitov", "Za te filtre ni terminov");
+}
+
+// Naenkrat izrisemo le del seznama, da stran ostane hitra tudi pri 2000+ terminih.
+const PAGE = 80;
+let shown = PAGE, lastKey = "";
+
 function render(d){
-  const [pre, post] = sklonTerminov(d.count);
-  $("#cntPre").textContent = pre;
-  $("#cnt").textContent = d.count;
-  $("#cntPost").textContent = post;
+  const k = [activeVrsta(), $("#fCat").value, activeDni(), obmSel.value, $("#fKraj").value].join("|");
+  if(k !== lastKey){ lastKey = k; shown = PAGE; }   // nov filter: spet od zacetka
+
+  $("#cnt").textContent = d.count.toLocaleString("sl") + " " + sklonTerminov(d.count);
   $("#rbar").hidden = false;
+  $("#reset").hidden = !filtersChanged();
   if(d.last_fetch_seconds_ago != null){
     const m = Math.round(d.last_fetch_seconds_ago / 60);
-    $("#fresh").textContent = "osveženo " + (m < 1 ? "pravkar" : "pred " + m + " min");
+    const h = Math.round(m / 60);
+    $("#fresh").textContent = "Osveženo " + (m < 1 ? "pravkar" : m < 90 ? "pred " + m + " min" :
+                              h < 48 ? "pred " + h + " h" : "pred več dnevi");
   } else $("#fresh").textContent = "";
+  renderSign(d.slots);
 
   if(!d.slots.length){
     $("#out").innerHTML =
-      '<div class="state"><div class="big">🔍</div><h3>Ni prostih terminov</h3>' +
-      '<p>Za te filtre trenutno ni terminov.<br>Poskusi razširiti območje ali obdobje.</p></div>';
+      '<div class="state"><h3>Ni prostih terminov</h3>' +
+      '<p>Poskusi z drugim krajem ali daljšim obdobjem.</p></div>';
     return;
   }
 
   let html = "", lastDay = "";
-  for(const s of d.slots){
+  for(const s of d.slots.slice(0, shown)){
     if(s.datum_iso !== lastDay){
+      if(lastDay) html += "</ul>";
       lastDay = s.datum_iso;
       const f = fmtDate(s.datum_iso);
-      html += '<div class="day"><span class="cap">'+f.big+'</span> <small>'+f.small+'</small></div>';
+      html += '<h3 class="day">'+f.big+' <small>'+f.small+'</small></h3><ul class="slots">';
     }
     const teo = s.vrsta === "Teorija";
-    const pill = teo ? '<span class="pill teo">Teorija</span>' : '<span class="pill voz">Vožnja</span>';
-    const sub = esc(s.kategorije) + (s.naslov ? ' · ' + esc(s.naslov) : '');
-    html += '<div class="slot'+(teo?' teo':'')+'">'+
-      '<div class="time">'+esc(s.ura)+'</div><div class="bar"></div>'+
-      '<div class="info"><div class="city">'+esc(s.mesto)+'</div>'+
-      '<div class="sub">'+sub+'</div></div>'+ pill +'</div>';
+    const [city, extra] = splitCity(s.mesto);
+    const sub = [shortAddr(s.naslov, city), extra, catText(s.kategorije)].filter(Boolean).map(esc).join("<i>·</i>");
+    html += '<li><time>'+esc(s.ura)+'</time><div><b>'+esc(city)+'</b><span>'+sub+'</span></div>'+
+      '<span class="kind'+(teo?' teo">Teorija':'">Vožnja')+'</span></li>';
   }
-  html += '<div class="supCard"><div class="em">❤️</div>'+
-    '<h4>Ti je Terminko v pomoč?</h4>'+
-    '<p>Aplikacija je brezplačna. Če želiš, mi lahko Flikneš za Mek :)</p>'+
-    '<button class="supBtn" id="supBtn">❤️ Podpri</button></div>';
+  html += "</ul>";
+  if(d.slots.length > shown) html += '<button class="more" id="more">Pokaži več terminov</button>';
   $("#out").innerHTML = html;
-  $("#supBtn").onclick = openDonate;
+  if($("#more")) $("#more").onclick = () => { shown += PAGE; applyFilters(); };
 }
 
 function esc(x){ return String(x ?? "").replace(/[&<>"]/g,
   c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 
-// Sheets (namesti + podpri)
-function sheet(el, back){
-  const open = ()=>{ $(el).classList.add("open"); $(back).classList.add("open"); };
-  const close = ()=>{ $(el).classList.remove("open"); $(back).classList.remove("open"); };
-  $(back).onclick = close;
-  $(el).querySelector("[data-close]").onclick = close;
-  document.addEventListener("keydown", e => { if(e.key === "Escape") close(); });
-  return open;
+// Okni (namesti + podpri)
+for(const [btn, dlg] of [["#installBtn","#installDlg"], ["#donBtn","#donDlg"]]){
+  const el = $(dlg);
+  $(btn).onclick = () => el.showModal();
+  el.querySelector("[data-close]").onclick = () => el.close();
+  el.addEventListener("click", e => { if(e.target === el){   // klik na ozadje
+    const r = el.getBoundingClientRect();
+    if(e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) el.close();
+  }});
 }
-const openInstall = sheet("#sheet", "#sheetBack");
-const openDonate  = sheet("#donSheet", "#donBack");
-$("#installBtn").onclick = openInstall;
-$("#heartBtn").onclick = openDonate;
 
-// Kopiraj Flik številko
-$("#copyBtn").onclick = () => {
-  const num = FLIK.replace(/\s/g, "");
-  const done = () => {
-    const b = $("#copyBtn");
-    b.textContent = "✅ Kopirano!";
-    b.classList.add("done");
-    setTimeout(()=>{ b.textContent = "📋 Kopiraj številko"; b.classList.remove("done"); }, 1800);
-  };
-  if(navigator.clipboard) navigator.clipboard.writeText(num).then(done).catch(done);
-  else done();
+$("#flikNum").textContent = FLIK;
+$("#copyBtn").onclick = async () => {
+  const b = $("#copyBtn");
+  try{ await navigator.clipboard.writeText(FLIK.replace(/\s/g, "")); b.textContent = "Kopirano"; }
+  catch(e){ b.textContent = "Kopiranje ni uspelo"; }
+  setTimeout(() => { b.textContent = "Kopiraj"; }, 1800);
 };
 
 // Service worker + samodejna osvezitev, ko nova razlicica prevzame nadzor.

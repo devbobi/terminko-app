@@ -95,6 +95,7 @@
   .rbar{display:flex; align-items:baseline; flex-wrap:wrap; gap:0 12px; margin-top:22px; min-height:28px}
   .rbar h2{margin:0; font-size:21px; font-weight:800}
   .rbar span{color:var(--mut); font-size:14px}
+  .rbar #desc{flex-basis:100%; order:1}
   .rbar button,.quiet{border:0; background:none; padding:3px 0 0; min-height:44px; color:var(--link); font-weight:600}
   .rbar button{margin-left:auto; min-height:32px}
   @media (min-width:860px){ .rbar{margin-top:0} }
@@ -103,8 +104,10 @@
        border-bottom:2px solid var(--txt); font-size:17px; font-weight:800}
   .day small{font-size:15px; font-weight:500; color:var(--mut); margin-left:6px}
   .slots{list-style:none; margin:0 0 12px; padding:0}
-  .slots li{display:grid; grid-template-columns:62px minmax(0,1fr) auto; gap:0 10px; align-items:baseline;
-            padding:11px 0 9px; border-bottom:1px solid var(--line)}
+  .slots li{border-bottom:1px solid var(--line)}
+  .slots a{display:grid; grid-template-columns:62px minmax(0,1fr) auto; gap:0 10px; align-items:baseline;
+            padding:11px 0 9px; color:inherit; text-decoration:none}
+  @media (hover:hover){ .slots a:hover b{text-decoration:underline; text-underline-offset:3px} }
   .slots time{font-size:20px; font-weight:800; font-variant-numeric:tabular-nums}
   .slots b{display:block; font-size:17px; font-weight:700; line-height:1.3}
   .slots div span{display:block; font-size:14px; color:var(--mut)}
@@ -196,6 +199,7 @@
       <h2 id="cnt"></h2>
       <span id="fresh"></span>
       <button id="reset" hidden>Ponastavi filtre</button>
+      <span id="desc"></span>
     </div>
     <div id="out"></div>
   </section>
@@ -468,6 +472,32 @@ function renderSign(slots){
   else sign("Prosti termini vozniških izpitov", "Za te filtre ni terminov");
 }
 
+// Povezava na uradni seznam v pravem tednu, obmocju, kategoriji in vrsti izpita.
+// Posameznega termina e-Uprava ne zna odpreti. "page" steje koledarske tedne od tekocega.
+// Enaka logika je v aplikaciji (TerminBesedilo.kt).
+const EU_CATS = ["AM","A1","A2","A","B1","B","BE","C1","C1E","C","CE","D1","D1E","D","DE","F","G"];
+function monday(d){ d.setHours(0,0,0,0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d; }
+function euLink(s){
+  const week = Math.max(0, Math.round((monday(new Date(s.datum_iso + "T00:00:00")) - monday(new Date())) / 6048e5));
+  const cats = (s.kategorije || "").replace(/\s+/g,"").toUpperCase().split(",");
+  const cat = [$("#fCat").value, "B", cats[0]].find(c => cats.includes(c));
+  const obm = Number((s.obmocje || "").replace(/\D/g,""));
+  return "https://e-uprava.gov.si/si/javne-evidence/prosti-termini-zemljevid.html?lang=si" +
+    "&type=" + (s.vrsta === "Teorija" ? 2 : 1) + "&cat=" + (EU_CATS.indexOf(cat) + 1 || "-") +
+    "&izpitniCenter=" + (obm >= 1 && obm <= 5 ? obm + 16 : -1) + "&lokacija=-1&page=" + week;
+}
+
+// Kaj stevilo zgoraj pomeni, npr. "Kategorija B, naslednjih 30 dni"
+function filterText(){
+  const c = $("#fCat").value, v = activeVrsta();
+  return [c ? "Kategorija " + c : "Vse kategorije",
+          v === "Voznja" ? "vožnja" : v === "Teorija" ? "teorija" : "",
+          $("#fKraj").value ? $("#fKraj").selectedOptions[0].text
+            : obmSel.value ? obmSel.selectedOptions[0].text.replace(/^\d · /, "") : "",
+          activeDni() ? "naslednjih " + activeDni() + " dni" : "vsi datumi"].filter(Boolean).join(", ") +
+         ". Termin z več prostimi mesti štejemo enkrat.";
+}
+
 // Naenkrat izrisemo le del seznama, da stran ostane hitra tudi pri 2000+ terminih.
 const PAGE = 80;
 let shown = PAGE, lastKey = "";
@@ -478,6 +508,7 @@ function render(d){
 
   $("#cnt").textContent = d.count.toLocaleString("sl") + " " + sklonTerminov(d.count);
   $("#rbar").hidden = false;
+  $("#desc").textContent = filterText();
   $("#reset").hidden = !filtersChanged();
   if(d.last_fetch_seconds_ago != null){
     const m = Math.round(d.last_fetch_seconds_ago / 60);
@@ -505,8 +536,8 @@ function render(d){
     const teo = s.vrsta === "Teorija";
     const [city, extra] = splitCity(s.mesto);
     const sub = [shortAddr(s.naslov, city), extra, catText(s.kategorije)].filter(Boolean).map(esc).join("<i>·</i>");
-    html += '<li><time>'+esc(s.ura)+'</time><div><b>'+esc(city)+'</b><span>'+sub+'</span></div>'+
-      '<span class="kind'+(teo?' teo">Teorija':'">Vožnja')+'</span></li>';
+    html += '<li><a href="'+esc(euLink(s))+'" target="_blank" rel="noopener" title="Odpri ta teden na e-Upravi"><time>'+esc(s.ura)+'</time><div><b>'+esc(city)+'</b><span>'+sub+'</span></div>'+
+      '<span class="kind'+(teo?' teo">Teorija':'">Vožnja')+'</span></a></li>';
   }
   html += "</ul>";
   if(d.slots.length > shown) html += '<button class="more" id="more">Pokaži več terminov</button>';

@@ -4,7 +4,7 @@
 // v predpomnilniku. Cache je zanjo samo rezerva za offline. Staticne datoteke
 // (ikone, manifest) so cache-first, ker se skoraj ne spreminjajo.
 // API na tujem originu (ORDS) se ne predpomni nikoli.
-const CACHE = "terminko-v11";
+const CACHE = "terminko-v12";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png",
                "overpass-latin.woff2", "overpass-latin-ext.woff2"];
 
